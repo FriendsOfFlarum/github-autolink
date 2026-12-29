@@ -12,57 +12,38 @@
 namespace FoF\GitHubAutolink\Plugins\GithubCommit;
 
 use FoF\GitHubAutolink\Plugins\Github;
-use s9e\TextFormatter\Configurator\Items\Tag;
 
 class Configurator extends Github
 {
-    protected string $regexp = '/(?:^|\b)(?:https?\:\/\/github\.com\/([\w-]+\/[\w-]+)\/commit\/([0-9a-f]{7,40})(#commitcomment-\w+)?(#diff-[\w-]+)?|([\w-]+\/[\w-]+)@([0-9a-f]{7,40}))/si';
-
     protected ?string $tagName = 'GITHUBCOMMIT';
+
+    protected array $captures = ['repo', 'commit', 'query', 'comment', 'diff', 'anchor', 'repo', 'commit'];
+
+    /** The short form has no scheme. */
+    protected $quickMatch = '/';
+
+    protected function getRegexp(): string
+    {
+        return '/(?:'.self::URL.self::REPO.'\/commit\/'.self::SHA.$this->getTailRegexp('#(?:commitcomment-|r)[0-9]+)?(#diff-[0-9A-Za-z_-]{0,254}[0-9A-Za-z-]')
+            .'|'.self::SHORT_REPO.'@'.self::SHA.self::SHORT_END.')/iu';
+    }
 
     protected function getClassName(): string
     {
         return 'github-commit-link';
     }
 
-    protected function getIcon(): string
-    {
-        return 'fas fa-hashtag';
-    }
-
-    protected function getSpecificAttributes(Tag $tag): void
-    {
-        $tag->attributes->add('commit');
-        $tag->attributes->add('comment');
-        $tag->attributes->add('diff');
-    }
-
     protected function getTemplateHref(): string
     {
-        return 'https://github.com/<xsl:value-of select="@repo"/>/commit/<xsl:value-of select="@commit"/><xsl:value-of select="@comment"/><xsl:value-of select="@diff"/>';
+        return 'https://github.com/{@repo}/commit/{@commit}{@query}{@comment}{@diff}{@anchor}';
     }
 
     protected function getTemplateContent(): string
     {
-        return <<<XML
-{$this->getRepoNameTemplate()}
-<i class="fas fa-hashtag" aria-hidden="true" />
-<code class="github-commit-link--commit">
-    <xsl:value-of select="substring(@commit, 1, 7)"/>
-</code>
-
-<xsl:if test="string(@comment) and @comment != ''">
-    <i class="fas fa-comment" aria-hidden="true" />
-</xsl:if>
-
-<xsl:if test="string(@diff) and @diff != ''">
-    (diff)
-</xsl:if>
-XML;
-    }
-
-    public function getJSParser()
-    {
-        return \file_get_contents(realpath(__DIR__.'/Parser.js'));
+        return $this->getRepoNameTemplate()
+            .$this->getIconTemplate('fas fa-hashtag', 'commit')
+            .'<code class="github-commit-link--commit"><xsl:value-of select="substring(@commit, 1, 7)"/></code>'
+            .$this->getCommentTemplate()
+            .'<xsl:if test="string-length(@diff) > 0">'.$this->getIconTemplate('fas fa-file-code', 'diff').'</xsl:if>';
     }
 }

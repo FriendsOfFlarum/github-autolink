@@ -9,32 +9,32 @@
  * file that was distributed with this source code.
  */
 
-namespace FoF\GitHubAutolink\Plugins\GithubRepository;
+namespace FoF\GitHubAutolink\Plugins;
 
 use s9e\TextFormatter\Plugins\ParserBase;
 
+/**
+ * Parses every kind of GitHub link. `Parser.js` does the same for the composer preview.
+ */
 class Parser extends ParserBase
 {
     public function parse($text, array $matches)
     {
-        $tagName = $this->config['tagName'];
-
         foreach ($matches as $m) {
             $tag = $this->parser->addSelfClosingTag(
-                $tagName,
+                $this->config['tagName'],
                 $m[0][1],
                 \strlen($m[0][0]),
-                -10
+                $this->config['priority']
             );
 
-            $repoPath = isset($m[2]) && $m[2][1] >= 0 ? $m[2][0] : '';
+            foreach ($this->config['captures'] as $i => $name) {
+                $value = $m[$i + 1][0] ?? '';
 
-            $tag->setAttributes(
-                [
-                    'repo'     => $m[1][1] >= 0 ? $m[1][0] : $m[5][0],
-                    'repopath' => $repoPath,
-                ]
-            );
+                if ($value !== '') {
+                    $tag->setAttribute($name, $value);
+                }
+            }
         }
     }
 }
