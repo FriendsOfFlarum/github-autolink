@@ -15,20 +15,19 @@ use FoF\GitHubAutolink\Plugins\Github;
 
 class Configurator extends Github
 {
-    protected const DIRECTORY = '(?:[^\s()\[\]<>"?#]*'.self::BRACKETS.'){0,20}[^\s()\[\]<>"?#]*\/';
-
-    protected const NAME_CHARS = '[^\s()\[\]<>"\/?#]*';
-
-    protected const NAME_END = '[^\s()\[\]<>"\/?#.,:;!\'*~`|]';
-
-    protected const NAME = '(?:(?:'.self::NAME_CHARS.self::BRACKETS.'){1,20}(?:'.self::NAME_CHARS.self::NAME_END.')?|'.self::NAME_CHARS.self::NAME_END.')';
-
     protected ?string $tagName = 'GITHUBFILE';
 
-    protected string $regexp = '/\b'.self::URL.self::REPO.'(\/(?:blob|blame)\/'.self::DIRECTORY.'('.self::NAME.'))'
-        .self::QUERY.'(#L(\d+)(?:C\d+)?(?:-L?(\d+)(?:C\d+)?)?)?'.self::ANCHOR.self::END.'/si';
-
     protected array $captures = ['repo', 'filepath', 'filename', 'query', 'lines', 'linestart', 'lineend', 'anchor'];
+
+    protected function getRegexp(): string
+    {
+        $directory = '(?:'.$this->getPathRegexp('?#:', '{0,1000}').')?\/';
+        // Without colons, for links joined by a comma, and apostrophes, for "README.md's".
+        $name = $this->getPathRegexp('?#:\/\'', '{0,255}');
+
+        return '/'.self::URL.self::REPO.'(\/(?:blob|blame)\/'.$directory.'('.$name.'))'
+            .self::QUERY.'(#L([0-9]+)(?:C[0-9]+)?(?:-L?([0-9]+)(?:C[0-9]+)?)?)?'.self::ANCHOR.self::REF_END.'/iu';
+    }
 
     protected function getClassName(): string
     {
@@ -44,7 +43,7 @@ class Configurator extends Github
     {
         return $this->getRepoNameTemplate()
             .$this->getIconTemplate('fas fa-file-code', 'file')
-            .'<code class="github-file-link--name" dir="ltr" title="{substring(@filepath, 2)}"><xsl:value-of select="@filename"/>'
+            .'<code class="github-file-link--name" title="{substring(@filepath, 2)}"><xsl:value-of select="@filename"/>'
             .'<xsl:if test="string-length(@linestart) > 0">:<xsl:value-of select="@linestart"/></xsl:if>'
             .'<xsl:if test="string-length(@lineend) > 0">-<xsl:value-of select="@lineend"/></xsl:if></code>';
     }

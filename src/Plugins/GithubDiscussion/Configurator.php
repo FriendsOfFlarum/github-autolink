@@ -17,10 +17,13 @@ class Configurator extends Github
 {
     protected ?string $tagName = 'GITHUBDISCUSSION';
 
-    protected string $regexp = '/\b'.self::URL.self::REPO.'\/discussions\/(\d+)\/?'
-        .self::QUERY.'(#discussioncomment-\d+)?'.self::ANCHOR.self::END.'/si';
-
     protected array $captures = ['repo', 'discussion', 'query', 'comment', 'anchor'];
+
+    protected function getRegexp(): string
+    {
+        return '/\b'.self::URL.self::REPO.'\/discussions\/(\d+)\/?'
+            .self::QUERY.'(#discussioncomment-\d+)?'.self::ANCHOR.self::END.'/i';
+    }
 
     protected function getClassName(): string
     {

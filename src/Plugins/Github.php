@@ -16,41 +16,45 @@ use s9e\TextFormatter\Plugins\ConfiguratorBase;
 /**
  * A kind of GitHub link: what its URL looks like, and how it is shown.
  *
- * A pattern that ends in `self::END` only matches a whole URL. One it doesn't fully understand is
- * left to the repository plugin, which keeps the complete path, rather than being cut short.
+ * A pattern has to match the whole URL, so it ends in `END` or `REF_END`. A URL that goes on in a
+ * way it doesn't know is left to the repository plugin, which keeps the path, rather than cut short.
+ *
+ * Patterns run in PHP and, for the composer preview, in the browser:
+ *  - `\s`, `\w`, `\d` and `\b` mean different things there once a pattern has the `u` modifier,
+ *    so those patterns spell out their characters;
+ *  - browsers don't limit backtracking, so everything that can be followed by a mismatch is bounded.
+ *
+ * Tag names start with `GITHUB`: `Labels` looks for that.
  */
 abstract class Github extends ConfiguratorBase
 {
     protected const URL = 'https?:\/\/(?:www\.)?github\.com\/';
 
-    protected const REPO = '([\w-]+\/[\w.-]*[\w-])';
+    protected const REPO = '([0-9A-Za-z_-]{1,39}\/[0-9A-Za-z_.-]{0,99}[0-9A-Za-z_-])';
 
     /** Without dots: `example.com/page.html#12` and `src/Post.php#12` are not issues. */
-    protected const SHORT_REPO = '([\w-]+\/[\w-]+)';
+    protected const SHORT_REPO = '([\w-]{1,39}\/[\w-]{1,100})';
 
     protected const SHA = '([0-9a-f]{7,40})';
 
-    /** A branch or tag, which may contain slashes. */
-    protected const REF = '([\w.\/:%+@~-]*[\w%+-])';
+    /** A branch or tag, which may contain slashes, but never two dots in a row. */
+    protected const REF = '([0-9A-Za-z_%+@-]{1,255}(?:[.:\/~][0-9A-Za-z_%+@-]{1,255}){0,30})';
 
-    protected const QUERY = '(\?[\w=&%.+:;,~\/@-]*[\w=&%+\/-])?';
+    protected const QUERY = '(\?[0-9A-Za-z_=&%.+:;,~\/@-]{0,1000}[0-9A-Za-z_=&%+\/-])?';
 
-    protected const ANCHOR = '(#[\w%.:,~=+-]*[\w%=+-])?';
+    protected const ANCHOR = '(#[0-9A-Za-z_%.:,~=+-]{0,1000}[0-9A-Za-z_%=+-])?';
 
-    /** The end of the URL, leaving out punctuation and Markdown that belong to the sentence around it. */
-    protected const END = '(?=[.,:;!?\'"*_~`|]*(?:[()\[\]<>]|[^!-~]|$))';
+    /** After a number or a hash: nothing that would make it part of something longer. */
+    protected const END = '(?![._?#]{0,8}[0-9A-Za-z\/%=&+@$\\\\-]|[._?#]{9})';
 
-    /**
-     * Brackets that are closed again belong to the URL: directories can be named `(group)` or `[slug]`.
-     *
-     * Used in a bounded group, around runs of plain characters: repeating an alternation for every
-     * character exhausts PCRE's JIT stack on long URLs.
-     */
-    protected const BRACKETS = '(?:\([^\s()<>"]*\)|\[[^\s\[\]<>"]*\])';
+    /** Whitespace and full-width punctuation. Needs the `u` modifier. */
+    protected const UNICODE_BREAKS = '\x{0000}-\x{0020}\x{00A0}\x{00AB}\x{00BB}\x{1680}\x{2000}-\x{200B}\x{2018}-\x{201F}\x{2026}\x{2028}\x{2029}\x{202F}\x{205F}'
+        .'\x{3000}-\x{3002}\x{3008}-\x{3011}\x{FEFF}\x{FF01}-\x{FF0F}\x{FF1A}-\x{FF20}\x{FF3B}-\x{FF40}\x{FF5B}-\x{FF65}';
+
+    /** After a name, which could have gone on with nearly anything. Needs the `u` modifier. */
+    protected const REF_END = '(?=(?:\'s)?[.,:;!?\'*_~`]{0,8}(?:[)\]<>"|{}'.self::UNICODE_BREAKS.']|$)|,https?:)';
 
     protected ?string $tagName = null;
-
-    protected string $regexp = '';
 
     /**
      * The attribute each of the pattern's groups is stored in, in order.
@@ -64,6 +68,8 @@ abstract class Github extends ConfiguratorBase
 
     /** @var string|false */
     protected $quickMatch = '://';
+
+    abstract protected function getRegexp(): string;
 
     abstract protected function getClassName(): string;
 
@@ -107,13 +113,30 @@ abstract class Github extends ConfiguratorBase
         );
     }
 
+    /**
+     * The pattern for a path of any characters but these, for a pattern with the `u` modifier.
+     *
+     * Brackets that are closed again belong to it: directories can be named `(group)`, `[slug]` or
+     * `[[...slug]]`. They are matched in a bounded group, around runs of plain characters, as
+     * repeating an alternation for every character exhausts PCRE's JIT stack on long URLs.
+     */
+    protected function getPathRegexp(string $except = '', string $length = '*'): string
+    {
+        $not = '()\[\]<>"|{}'.self::UNICODE_BREAKS.$except;
+        $chars = "[^$not]$length";
+        $end = "[^$not.,:;!?'*~`]";
+        $brackets = "(?:\\([^$not]{0,100}\\)|\\[[^$not]{0,100}(?:\\[[^$not]{0,100}\\][^$not]{0,100})?\\])";
+
+        return "(?:(?:$chars$brackets){1,20}(?:$chars$end)?|$chars$end)";
+    }
+
     protected function getRepoNameTemplate(): string
     {
         return '<span class="github-repo-name"><xsl:value-of select="@repo"/></span>';
     }
 
     /**
-     * @param string $label One of the keys in `Labels::KEYS`.
+     * @param string $label One of the keys in the `fof-github-autolink.labels` binding.
      */
     protected function getIconTemplate(string $icon, string $label): string
     {
@@ -135,7 +158,7 @@ abstract class Github extends ConfiguratorBase
             'captures'   => $this->captures,
             'priority'   => $this->priority,
             'quickMatch' => $this->quickMatch,
-            'regexp'     => $this->regexp,
+            'regexp'     => $this->getRegexp(),
             'tagName'    => $this->tagName,
         ];
     }

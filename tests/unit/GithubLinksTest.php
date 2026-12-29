@@ -11,13 +11,18 @@
 
 namespace FoF\GitHubAutolink\Tests\unit;
 
+use Flarum\Foundation\Application;
+use Flarum\Foundation\Paths;
 use Flarum\Locale\TranslatorInterface;
 use FoF\GitHubAutolink\ConfigureGithub;
+use FoF\GitHubAutolink\GithubServiceProvider;
+use FoF\GitHubAutolink\Plugins\Github;
 use FoF\GitHubAutolink\Plugins\Labels;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use s9e\TextFormatter\Configurator;
+use s9e\TextFormatter\Configurator\JavaScript\RegexpConvertor;
 use s9e\TextFormatter\Unparser;
 
 class GithubLinksTest extends TestCase
@@ -30,6 +35,22 @@ class GithubLinksTest extends TestCase
     public static function tearDownAfterClass(): void
     {
         self::$formatter = null;
+    }
+
+    private static function container(): Application
+    {
+        $container = new Application(new Paths(['base' => __DIR__, 'public' => __DIR__, 'storage' => __DIR__]));
+        (new GithubServiceProvider($container))->register();
+
+        return $container;
+    }
+
+    /**
+     * @return array<string, class-string<Github>>
+     */
+    private static function plugins(): array
+    {
+        return self::container()->make('fof-github-autolink.plugins');
     }
 
     /**
@@ -51,7 +72,7 @@ class GithubLinksTest extends TestCase
         $configurator->plugins->load('Autolink');
         $configurator->plugins->load('Litedown');
 
-        (new ConfigureGithub(new Labels($translator)))($configurator);
+        (new ConfigureGithub(new Labels($translator, self::container()->make('fof-github-autolink.labels')), self::plugins()))($configurator);
 
         $configurator->enableJavaScript();
         $configurator->javascript->exports = ['parse'];
@@ -116,6 +137,8 @@ class GithubLinksTest extends TestCase
         yield 'compare a fork' => ["$repo/compare/2.x...user:branch?expand=1", 'compare', 'flarum/framework2.x→user:branch'];
         yield 'compare with two dots' => ["$repo/compare/2.x..main", 'repo', 'flarum/frameworkcompare/2.x..main'];
 
+        yield 'compare a branch in Japanese' => ["$repo/compare/main...fix-日本語", 'repo', 'flarum/frameworkcompare/main...fix-日本語'];
+
         yield 'release' => ["$repo/releases/tag/v1.8.3", 'release', 'flarum/frameworkv1.8.3'];
         yield 'release with build metadata' => ["$repo/releases/tag/v1.0+build", 'release', 'flarum/frameworkv1.0+build'];
         yield 'release of a scoped package' => ["$repo/releases/tag/%40foo%2Fbar%401.0", 'release', 'flarum/framework%40foo%2Fbar%401.0'];
@@ -129,11 +152,16 @@ class GithubLinksTest extends TestCase
         yield 'file heading' => ["$repo/blob/2.x/README.md#installation", 'file', 'flarum/frameworkREADME.md'];
         yield 'file in a route group' => ["$repo/blob/main/app/(shop)/[slug]/page.tsx", 'file', 'flarum/frameworkpage.tsx'];
         yield 'file with brackets in its name' => ["$repo/blob/main/app/[id].tsx", 'file', 'flarum/framework[id].tsx'];
+        yield 'file in an optional catch-all route' => ["$repo/blob/main/pages/[[...slug]].tsx", 'file', 'flarum/framework[[...slug]].tsx'];
+        yield 'file with an apostrophe' => ["$repo/blob/main/It's.md", 'repo', "flarum/frameworkblob/main/It's.md"];
         yield 'hidden file' => ["$repo/blob/2.x/.gitignore", 'file', 'flarum/framework.gitignore'];
         yield 'directory with brackets' => ["$repo/tree/main/app/(shop)", 'repo', 'flarum/frameworktree/main/app/(shop)'];
         yield 'blame' => ["$repo/blame/2.x/README.md#L1", 'file', 'flarum/frameworkREADME.md:1'];
 
         yield 'branch' => ["$repo/tree/2.x", 'branch', 'flarum/framework2.x'];
+
+        yield 'branch in Chinese' => ["$repo/tree/feature-功能", 'repo', 'flarum/frameworktree/feature-功能'];
+        yield 'branch with parentheses' => ["$repo/tree/fix(123)", 'repo', 'flarum/frameworktree/fix(123)'];
 
         yield 'workflow run' => ["$repo/actions/runs/123", 'run', 'flarum/framework123'];
         yield 'workflow job' => ["$repo/actions/runs/123/job/456?pr=2#step:3:1", 'run', 'flarum/framework123'];
@@ -143,6 +171,7 @@ class GithubLinksTest extends TestCase
 
         yield 'gist' => ['https://gist.github.com/imorland/0123456789abcdef0123456789abcdef', 'gist', 'imorland0123456'];
         yield 'gist file' => ['https://gist.github.com/imorland/0123456789abcdef0123#file-a-php-L3', 'gist', 'imorland0123456'];
+        yield 'old gist' => ['https://gist.github.com/6806305', 'gist', '6806305'];
         yield 'gist without an owner' => ['https://gist.github.com/0123456789abcdef0123', 'gist', '0123456'];
 
         yield 'short issue' => ['flarum/framework#3895', 'issue', 'flarum/framework3895', "$repo/issues/3895"];
@@ -153,7 +182,7 @@ class GithubLinksTest extends TestCase
     #[DataProvider('links')]
     public function it_links_the_whole_url(string $url, string $type, string $text, ?string $href = null): void
     {
-        foreach (['%s', 'See %s.', 'See %s, and', '(%s)', '**%s**', '%s!', '"%s"', "%s\nnext"] as $sentence) {
+        foreach (['%s', 'See %s.', 'See %s, and', '(%s)', '**%s**', '%s!', '"%s"', "%s\nnext", "%s\u{A0}: next", "%s\u{3000}next", '请看：%s。谢谢', '{%s}', '|%s|'] as $sentence) {
             $html = $this->render(sprintf($sentence, $url));
 
             $this->assertSame(1, preg_match('~<a class="Github-embed github-([\w-]+)-link" target="_blank" rel="ugc noopener noreferrer" href="([^"]*)">(.*?)</a>~s', $html, $m), $html);
@@ -169,10 +198,12 @@ class GithubLinksTest extends TestCase
     #[Test]
     public function it_stops_at_text_without_spaces(): void
     {
-        foreach (['issues/1', 'pull/2', 'compare/1...2', 'releases/tag/v1'] as $path) {
+        foreach (['issues/1', 'pull/2', 'compare/1...2', 'releases/tag/v1', 'blob/2.x/README.md', 'tree/2.x'] as $path) {
             $url = "https://github.com/flarum/framework/$path";
 
-            $this->assertStringContainsString("href=\"$url\"", $this->render("请看{$url}。谢谢"));
+            foreach (['请看%s。谢谢', "%s's diff", '%s,https://github.com/flarum/framework/pull/13'] as $sentence) {
+                $this->assertStringContainsString("href=\"$url\"", $this->render(sprintf($sentence, $url)));
+            }
         }
     }
 
@@ -236,6 +267,7 @@ class GithubLinksTest extends TestCase
     public static function savedPosts(): iterable
     {
         yield 'issue' => ['<GITHUBISSUE comment="" issue="1" repo="a/b" type="issues">x</GITHUBISSUE>', 'https://github.com/a/b/issues/1'];
+        yield 'pull request, before it had a tag of its own' => ['<GITHUBISSUE issue="1" repo="a/b" type="pull">x</GITHUBISSUE>', 'https://github.com/a/b/pull/1'];
         yield 'issue comment' => ['<GITHUBISSUE comment="#issuecomment-5" issue="1" repo="a/b" type="issues">x</GITHUBISSUE>', 'https://github.com/a/b/issues/1#issuecomment-5'];
         yield 'pull request commit' => ['<GITHUBPR comment="" commit="'.self::SHA.'" pr="2" repo="a/b">x</GITHUBPR>', 'https://github.com/a/b/pull/2/changes/'.self::SHA];
         yield 'commit' => ['<GITHUBCOMMIT comment="" commit="abcdef1" diff="" repo="a/b">x</GITHUBCOMMIT>', 'https://github.com/a/b/commit/abcdef1'];
@@ -255,7 +287,38 @@ class GithubLinksTest extends TestCase
     }
 
     #[Test]
+    public function gists_are_left_to_media_embed_where_it_is_used(): void
+    {
+        $configurator = new Configurator();
+        $configurator->rendering->setEngine('PHP');
+        $configurator->plugins->load('MediaEmbed')->add('gist');
+        $configurator->plugins->set('GithubGistAutolink', self::plugins()['GithubGistAutolink']);
+
+        $this->assertStringContainsString('<GIST ', $configurator->finalize()['parser']->parse('https://gist.github.com/imorland/0123456789abcdef0123456789abcdef'));
+    }
+
+    #[Test]
     public function the_composer_preview_parses_links_the_same_way(): void
+    {
+        $texts = [];
+
+        foreach ([...self::urls(), ...self::notLinks()] as [$text]) {
+            array_push($texts, $text, "($text)", "**$text**", "See $text, and $text.", "$text\u{A0}: next", "$text\u{3000}next", "请看：{$text}。谢谢", "$text's", "$text,$text", "$text$", "{$text}谢谢", "{{$text}}", "_{$text}_");
+        }
+
+        $expected = array_map(fn (string $text): string => $this->formatter()['parser']->parse($text), $texts);
+        $actual = $this->runNode(
+            'globalThis.window = globalThis;'."\n".$this->formatter()['js']."\n"
+            .'console.log(JSON.stringify('.json_encode($texts).'.map((text) => window.s9e.TextFormatter.parse(text))));'
+        );
+
+        $this->assertSame(array_combine($texts, $expected), array_combine($texts, $actual));
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function runNode(string $js): array
     {
         exec('node --version 2>&1', $output, $status);
 
@@ -263,56 +326,72 @@ class GithubLinksTest extends TestCase
             $this->markTestSkipped('Node.js is not installed.');
         }
 
-        $texts = [];
-
-        foreach ([...self::urls(), ...self::notLinks()] as [$text]) {
-            array_push($texts, $text, "($text)", "**$text**", "See $text, and $text.");
-        }
-
-        $expected = array_map(fn (string $text): string => $this->formatter()['parser']->parse($text), $texts);
-
         $script = tempnam(sys_get_temp_dir(), 'github-autolink');
 
         try {
-            file_put_contents($script, 'globalThis.window = globalThis;'
-                .'globalThis.DOMParser = class { parseFromString() {} };'
-                .'globalThis.XSLTProcessor = class { importStylesheet() {} setParameter() {} };'
-                ."\n".$this->formatter()['js']."\n"
-                .'console.log(JSON.stringify('.json_encode($texts).'.map((text) => window.s9e.TextFormatter.parse(text))));');
-
-            exec('node '.escapeshellarg($script).' 2>&1', $result, $status);
+            file_put_contents($script, $js);
+            exec('timeout 30 node '.escapeshellarg($script).' 2>&1', $result, $status);
         } finally {
             unlink($script);
         }
 
         $this->assertSame(0, $status, implode("\n", $result));
-        $this->assertSame(array_combine($texts, $expected), array_combine($texts, json_decode(implode('', $result), true)));
+
+        return json_decode(implode('', $result), true);
     }
 
     /**
-     * The patterns are run on their own: Autolink, in TextFormatter, fails on some of these.
+     * As long as a post can be, in the shapes that make a pattern go back over what it has read.
      *
-     * @return iterable<string, array{string}>
+     * @return list<string>
      */
-    public static function patterns(): iterable
+    private static function longTexts(): array
     {
-        foreach (ConfigureGithub::PLUGINS as $name => $class) {
-            yield $name => [(new $class(new Configurator()))->asConfig()['regexp']];
+        $base = 'https://github.com/a/b/';
+        $texts = [];
+
+        foreach (['.', '_', '_.', '_...', '(', '(a)', '[', '[[a]]', 'a', 'a-', 'a/', '/', '%2F', '#', '?a', "'s", $base.'blob/a/b'] as $part) {
+            foreach (['', 'gist.github.com/', $base, $base.'blob/a/', $base.'compare/', $base.'compare/a...', $base.'releases/tag/', $base.'tree/', $base.'actions/runs/1/job/', $base.'issues/1?', $base.'pull/1#', $base.'commit/abcdef1#diff-'] as $prefix) {
+                foreach (['$', '\\', ' / #1 @abcdef1 https://github.com/a/b'] as $end) {
+                    $texts[] = $prefix.str_repeat($part, intdiv(63000, strlen($part))).$end;
+                }
+            }
+        }
+
+        return $texts;
+    }
+
+    #[Test]
+    public function patterns_can_handle_the_longest_posts(): void
+    {
+        foreach (self::plugins() as $name => $class) {
+            $pattern = (new $class(new Configurator()))->asConfig()['regexp'];
+
+            foreach (self::longTexts() as $text) {
+                $start = hrtime(true);
+                $result = @preg_match_all($pattern, $text);
+                $time = (hrtime(true) - $start) / 1e9;
+
+                $this->assertNotFalse($result, $name.': '.preg_last_error_msg().' for '.substr($text, 0, 60));
+                $this->assertLessThan(1, $time, "$name took too long for ".substr($text, 0, 60));
+            }
         }
     }
 
     #[Test]
-    #[DataProvider('patterns')]
-    public function patterns_can_handle_the_longest_posts(string $pattern): void
+    public function patterns_can_handle_the_longest_posts_in_the_browser(): void
     {
-        $base = 'https://github.com/a/b/';
+        $patterns = array_map(fn (string $class): string => RegexpConvertor::toJS((new $class(new Configurator()))->asConfig()['regexp'], true), self::plugins());
 
-        foreach (['.', '(', '(a', '(a)', '[', 'a', 'a-', 'a.', 'a/', '/', '%2F', '#', '?a'] as $part) {
-            foreach (['', $base, $base.'blob/', $base.'compare/', $base.'releases/tag/', $base.'actions/runs/1/job/', $base.'issues/1?', $base.'issues/1#'] as $prefix) {
-                $text = $prefix.str_repeat($part, intdiv(65000, strlen($part))).' #1 @abcdef1';
+        $slow = $this->runNode(
+            'const patterns = {'.implode(',', array_map(fn (string $name, string $js): string => "$name: $js", array_keys($patterns), $patterns)).'};'
+            .'const slow = [];'
+            .'for (const text of '.json_encode(self::longTexts()).') for (const name in patterns) {'
+            .'const start = performance.now(); [...text.matchAll(patterns[name])]; const time = performance.now() - start;'
+            .'if (time > 1000) slow.push([name, text.slice(0, 60), time]); }'
+            .'console.log(JSON.stringify(slow));'
+        );
 
-                $this->assertNotFalse(@preg_match_all($pattern, $text), preg_last_error_msg()." for {$prefix}{$part}…");
-            }
-        }
+        $this->assertSame([], $slow);
     }
 }

@@ -20,19 +20,18 @@ use s9e\TextFormatter\Renderer;
  */
 class Labels
 {
-    public const KEYS = [
-        'advisory', 'branch', 'comment', 'commit', 'compare', 'diff', 'discussion',
-        'file', 'gist', 'issue', 'pull_request', 'release', 'workflow_run',
-    ];
-
+    /**
+     * @param array<string, string> $labels Translation keys, by the name templates know them by.
+     */
     public function __construct(
-        protected TranslatorInterface $translator
+        protected TranslatorInterface $translator,
+        protected array $labels
     ) {
     }
 
-    public static function parameter(string $key): string
+    public static function parameter(string $label): string
     {
-        return 'L_GITHUB_'.strtoupper($key);
+        return 'L_GITHUB_'.strtoupper($label);
     }
 
     /**
@@ -41,22 +40,21 @@ class Labels
      */
     public function configure(Configurator $configurator): void
     {
-        foreach (self::KEYS as $key) {
-            $configurator->rendering->parameters[self::parameter($key)] = $this->translate($key, 'en');
+        foreach ($this->labels as $label => $key) {
+            $configurator->rendering->parameters[self::parameter($label)] = $this->translator->trans($key, [], null, 'en');
         }
     }
 
     public function __invoke(Renderer $renderer, mixed $context, string $xml): string
     {
-        foreach (self::KEYS as $key) {
-            $renderer->setParameter(self::parameter($key), $this->translate($key));
+        if (! str_contains($xml, '<GITHUB')) {
+            return $xml;
+        }
+
+        foreach ($this->labels as $label => $key) {
+            $renderer->setParameter(self::parameter($label), $this->translator->trans($key));
         }
 
         return $xml;
-    }
-
-    protected function translate(string $key, ?string $locale = null): string
-    {
-        return $this->translator->trans('fof-github-autolink.forum.labels.'.$key, [], null, $locale);
     }
 }

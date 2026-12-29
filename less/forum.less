@@ -13,6 +13,12 @@
   font-size: 0.9em;
   margin: -2px 2px;
 
+  // Names and paths are left to right in any language: `2.x` would read `x.2`.
+  > * {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
   .fab.fa-github, .github-repo-name {
     flex: 0 0 auto;
   }
@@ -22,7 +28,6 @@
     margin-inline-end: 3px;
   }
 
-  // Takes up the full width of a new line when it has to wrap.
   .github-repo-link--path {
     flex: 1 1 auto;
     min-width: 0;

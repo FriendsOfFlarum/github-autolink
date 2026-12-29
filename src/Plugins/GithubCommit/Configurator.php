@@ -17,14 +17,17 @@ class Configurator extends Github
 {
     protected ?string $tagName = 'GITHUBCOMMIT';
 
-    protected string $regexp = '/\b(?:'.self::URL.self::REPO.'\/commit\/'.self::SHA.self::QUERY
-        .'(#(?:commitcomment-\w+|r\d+))?(#diff-[\w-]+)?'.self::ANCHOR.self::END
-        .'|'.self::SHORT_REPO.'@'.self::SHA.'(?!\w))/si';
-
     protected array $captures = ['repo', 'commit', 'query', 'comment', 'diff', 'anchor', 'repo', 'commit'];
 
     /** The short form has no scheme. */
     protected $quickMatch = '/';
+
+    protected function getRegexp(): string
+    {
+        return '/\b(?:'.self::URL.self::REPO.'\/commit\/'.self::SHA.self::QUERY
+            .'(#(?:commitcomment-\d+|r\d+))?(#diff-[\w-]{1,255})?'.self::ANCHOR.self::END
+            .'|'.self::SHORT_REPO.'@'.self::SHA.'(?!\w))/i';
+    }
 
     protected function getClassName(): string
     {

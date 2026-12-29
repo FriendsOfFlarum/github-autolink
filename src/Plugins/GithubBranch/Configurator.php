@@ -15,13 +15,16 @@ use FoF\GitHubAutolink\Plugins\Github;
 
 class Configurator extends Github
 {
-    /** Without slashes: `tree/a/b` can be the branch `a/b`, or the directory `b` on the branch `a`. */
     protected ?string $tagName = 'GITHUBBRANCH';
 
-    protected string $regexp = '/\b'.self::URL.self::REPO.'\/tree\/([\w.%+@~-]*[\w%+-])\/?'
-        .self::QUERY.self::ANCHOR.self::END.'/si';
-
     protected array $captures = ['repo', 'branch', 'query', 'anchor'];
+
+    protected function getRegexp(): string
+    {
+        // Without slashes: `tree/a/b` can be the branch `a/b`, or the directory `b` on the branch `a`.
+        return '/'.self::URL.self::REPO.'\/tree\/([0-9A-Za-z_%+@-]{1,255}(?:[.~][0-9A-Za-z_%+@-]{1,255}){0,30})\/?'
+            .self::QUERY.self::ANCHOR.self::REF_END.'/iu';
+    }
 
     protected function getClassName(): string
     {

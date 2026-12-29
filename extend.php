@@ -19,6 +19,9 @@ return [
 
     new Extend\Locales(__DIR__.'/locale'),
 
+    (new Extend\ServiceProvider())
+        ->register(GithubServiceProvider::class),
+
     (new Extend\Formatter())
         ->configure(ConfigureGithub::class)
         ->render(Plugins\Labels::class),

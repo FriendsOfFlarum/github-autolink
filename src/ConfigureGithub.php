@@ -16,24 +16,12 @@ use s9e\TextFormatter\Configurator;
 
 class ConfigureGithub
 {
-    /** @var array<string, class-string<Plugins\Github>> */
-    public const PLUGINS = [
-        'GithubPullRequestAutolink' => Plugins\GithubPullRequest\Configurator::class,
-        'GithubIssueAutolink'       => Plugins\GithubIssue\Configurator::class,
-        'GithubDiscussionAutolink'  => Plugins\GithubDiscussion\Configurator::class,
-        'GithubCommitAutolink'      => Plugins\GithubCommit\Configurator::class,
-        'GithubCompareAutolink'     => Plugins\GithubCompare\Configurator::class,
-        'GithubReleaseAutolink'     => Plugins\GithubRelease\Configurator::class,
-        'GithubFileAutolink'        => Plugins\GithubFile\Configurator::class,
-        'GithubBranchAutolink'      => Plugins\GithubBranch\Configurator::class,
-        'GithubWorkflowRunAutolink' => Plugins\GithubWorkflowRun\Configurator::class,
-        'GithubAdvisoryAutolink'    => Plugins\GithubAdvisory\Configurator::class,
-        'GithubGistAutolink'        => Plugins\GithubGist\Configurator::class,
-        'GithubRepositoryAutolink'  => Plugins\GithubRepository\Configurator::class,
-    ];
-
+    /**
+     * @param array<string, class-string<Plugins\Github>> $plugins
+     */
     public function __construct(
-        protected Labels $labels
+        protected Labels $labels,
+        protected array $plugins
     ) {
     }
 
@@ -41,7 +29,7 @@ class ConfigureGithub
     {
         $this->labels->configure($configurator);
 
-        foreach (self::PLUGINS as $name => $class) {
+        foreach ($this->plugins as $name => $class) {
             $configurator->plugins->set($name, $class);
         }
     }

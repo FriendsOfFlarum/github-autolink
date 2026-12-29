@@ -17,14 +17,17 @@ class Configurator extends Github
 {
     protected ?string $tagName = 'GITHUBADVISORY';
 
-    protected string $regexp = '/\b'.self::URL.'(?:'.self::REPO.'\/security\/)?advisories\/(GHSA(?:-\w{4}){3})\/?'
-        .self::QUERY.self::ANCHOR.self::END.'/si';
-
     protected array $captures = ['repo', 'advisory', 'query', 'anchor'];
 
     protected function getRequiredAttributes(): array
     {
         return ['advisory'];
+    }
+
+    protected function getRegexp(): string
+    {
+        return '/\b'.self::URL.'(?:'.self::REPO.'\/security\/)?advisories\/(GHSA(?:-\w{4}){3})\/?'
+            .self::QUERY.self::ANCHOR.self::END.'/i';
     }
 
     protected function getClassName(): string

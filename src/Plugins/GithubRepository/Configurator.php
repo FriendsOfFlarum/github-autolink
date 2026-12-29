@@ -15,20 +15,19 @@ use FoF\GitHubAutolink\Plugins\Github;
 
 class Configurator extends Github
 {
-    protected const PATH_CHARS = '[^\s()\[\]<>"]*';
-
-    protected const PATH_END = '[^\s()\[\]<>".,:;!?\'*~`|]';
-
-    protected const PATH = '(?:(?:'.self::PATH_CHARS.self::BRACKETS.'){1,20}(?:'.self::PATH_CHARS.self::PATH_END.')?|'.self::PATH_CHARS.self::PATH_END.')';
-
     protected ?string $tagName = 'GITHUBREPO';
-
-    protected string $regexp = '/\b'.self::URL.self::REPO.'(\/'.self::PATH.'?|[?#]'.self::PATH.')?/si';
 
     protected array $captures = ['repo', 'repopath'];
 
     /** Any other plugin that matches knows more about the link. */
     protected int $priority = -10;
+
+    protected function getRegexp(): string
+    {
+        $path = $this->getPathRegexp();
+
+        return '/'.self::URL.self::REPO.'(\/'.$path.'?|[?#]'.$path.')?/iu';
+    }
 
     protected function getClassName(): string
     {

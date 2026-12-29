@@ -17,22 +17,28 @@ class Configurator extends Github
 {
     protected ?string $tagName = 'GITHUBISSUE';
 
-    protected string $regexp = '/\b(?:'.self::URL.self::REPO.'\/issues\/(\d+)\/?'.self::QUERY.'(#issuecomment-\d+)?'.self::ANCHOR.self::END
-        .'|'.self::SHORT_REPO.'#(\d+)(?!\w))/si';
-
     protected array $captures = ['repo', 'issue', 'query', 'comment', 'anchor', 'repo', 'issue'];
 
     /** The short form has no scheme. */
     protected $quickMatch = '/';
+
+    protected function getRegexp(): string
+    {
+        return '/\b(?:'.self::URL.self::REPO.'\/issues\/(\d+)\/?'.self::QUERY.'(#issuecomment-\d+)?'.self::ANCHOR.self::END
+            .'|'.self::SHORT_REPO.'#(\d+)(?!\w))/i';
+    }
 
     protected function getClassName(): string
     {
         return 'github-issue-link';
     }
 
+    /**
+     * Posts from before pull requests had a plugin of their own have `pull` as the type.
+     */
     protected function getTemplateHref(): string
     {
-        return 'https://github.com/{@repo}/issues/{@issue}{@query}{@comment}{@anchor}';
+        return 'https://github.com/{@repo}/<xsl:choose><xsl:when test="string-length(@type) > 0">{@type}</xsl:when><xsl:otherwise>issues</xsl:otherwise></xsl:choose>/{@issue}{@query}{@comment}{@anchor}';
     }
 
     protected function getTemplateContent(): string

@@ -17,10 +17,13 @@ class Configurator extends Github
 {
     protected ?string $tagName = 'GITHUBRUN';
 
-    protected string $regexp = '/\b'.self::URL.self::REPO.'\/actions\/runs\/(\d+)((?:\/(?:job|attempts)\/\d+)+)?\/?'
-        .self::QUERY.self::ANCHOR.self::END.'/si';
-
     protected array $captures = ['repo', 'run', 'runpath', 'query', 'anchor'];
+
+    protected function getRegexp(): string
+    {
+        return '/\b'.self::URL.self::REPO.'\/actions\/runs\/(\d+)((?:\/(?:job|attempts)\/\d+){1,4})?\/?'
+            .self::QUERY.self::ANCHOR.self::END.'/i';
+    }
 
     protected function getClassName(): string
     {

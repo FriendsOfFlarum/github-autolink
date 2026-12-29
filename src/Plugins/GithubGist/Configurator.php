@@ -17,14 +17,20 @@ class Configurator extends Github
 {
     protected ?string $tagName = 'GITHUBGIST';
 
-    protected string $regexp = '/\bhttps?:\/\/gist\.github\.com\/(?:([\w-]+)\/)?([0-9a-f]{20,32})(\/[0-9a-f]{40})?\/?'
-        .self::QUERY.self::ANCHOR.self::END.'/si';
-
     protected array $captures = ['owner', 'gist', 'revision', 'query', 'anchor'];
 
     protected function getRequiredAttributes(): array
     {
         return ['gist'];
+    }
+
+    /** After MediaEmbed (-10), for forums that embed gists, and before Autolink (1). */
+    protected int $priority = 0;
+
+    protected function getRegexp(): string
+    {
+        return '/\bhttps?:\/\/gist\.github\.com\/(?:([\w-]{1,39})\/)?([0-9a-f]{20,32}|[0-9]{1,19})(\/[0-9a-f]{40})?\/?'
+            .self::QUERY.self::ANCHOR.self::END.'/i';
     }
 
     protected function getClassName(): string
