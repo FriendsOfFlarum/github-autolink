@@ -47,7 +47,7 @@ class Labels
 
     public function __invoke(Renderer $renderer, mixed $context, string $xml): string
     {
-        if (! str_contains($xml, '<GITHUB')) {
+        if (!str_contains($xml, '<GITHUB')) {
             return $xml;
         }
 
