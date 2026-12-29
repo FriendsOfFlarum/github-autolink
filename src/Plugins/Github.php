@@ -109,7 +109,7 @@ abstract class Github extends ConfiguratorBase
     protected function makeTemplate(): string
     {
         return sprintf(
-            '<a class="Github-embed %s" target="_blank" rel="ugc noopener noreferrer"><xsl:attribute name="href">%s</xsl:attribute><i class="fab fa-github" aria-hidden="true"/>%s</a>',
+            '<a class="Github-embed %s" target="_blank" rel="ugc nofollow noopener noreferrer"><xsl:attribute name="href">%s</xsl:attribute><i class="fab fa-github" aria-hidden="true"/>%s</a>',
             $this->getClassName(),
             preg_replace('/\{(@[\w-]+)\}/', '<xsl:value-of select="$1"/>', $this->getTemplateHref()),
             $this->getTemplateContent()

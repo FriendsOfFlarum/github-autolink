@@ -191,7 +191,7 @@ class GithubLinksTest extends TestCase
         foreach (['%s', 'See %s.', 'See %s, and', '(%s)', '**%s**', '%s!', '"%s"', "%s\nnext", "%s\u{A0}: next", "%s\u{3000}next", '请看：%s。谢谢', '{%s}', '|%s|', '_%s_', '%s— see', 'انظر %s، ثم', '%s؟', "%s\u{200F}"] as $sentence) {
             $html = $this->render(sprintf($sentence, $url));
 
-            $this->assertSame(1, preg_match('~<a class="Github-embed github-([\w-]+)-link" target="_blank" rel="ugc noopener noreferrer" href="([^"]*)">(.*?)</a>~s', $html, $m), $html);
+            $this->assertSame(1, preg_match('~<a class="Github-embed github-([\w-]+)-link" target="_blank" rel="ugc nofollow noopener noreferrer" href="([^"]*)">(.*?)</a>~s', $html, $m), $html);
             $this->assertSame($type, $m[1], $html);
             $this->assertSame($href ?? $url, html_entity_decode($m[2]), $html);
             $this->assertSame($text, preg_replace('/\s+/', '', html_entity_decode(strip_tags($m[3]))), $html);

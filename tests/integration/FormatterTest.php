@@ -74,7 +74,7 @@ class FormatterTest extends TestCase
     {
         $this->assertSame($expectedLinks, substr_count($html, 'Github-embed'));
         $this->assertSame($expectedLinks, substr_count($html, 'target="_blank"'));
-        $this->assertSame($expectedLinks, substr_count($html, 'rel="ugc noopener noreferrer"'));
+        $this->assertSame($expectedLinks, substr_count($html, 'rel="ugc nofollow noopener noreferrer"'));
     }
 
     #[Test]
