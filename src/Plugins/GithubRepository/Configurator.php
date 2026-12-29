@@ -26,7 +26,7 @@ class Configurator extends Github
     {
         $path = $this->getPathRegexp();
 
-        return '/'.self::URL.self::REPO.'(\/'.$path.'?|[?#]'.$path.')?/iu';
+        return '/'.self::URL.self::REPO.'(?:(\/'.$path.'?|[?#]'.$path.')'.self::END.'|\/?'.self::NUMBER_END.')/iu';
     }
 
     protected function getClassName(): string
@@ -42,7 +42,7 @@ class Configurator extends Github
     protected function getTemplateContent(): string
     {
         return $this->getRepoNameTemplate()
-            .'<xsl:if test="string-length(@repopath) > 1"><span class="github-repo-link--path"><xsl:choose>'
+            .'<xsl:if test="string-length(@repopath) > 1"><xsl:text> </xsl:text><span class="github-repo-link--path"><xsl:choose>'
             .'<xsl:when test="starts-with(@repopath, \'/\')"><xsl:value-of select="substring(@repopath, 2)"/></xsl:when>'
             .'<xsl:otherwise><xsl:value-of select="@repopath"/></xsl:otherwise>'
             .'</xsl:choose></span></xsl:if>';

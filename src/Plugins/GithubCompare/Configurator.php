@@ -21,8 +21,7 @@ class Configurator extends Github
 
     protected function getRegexp(): string
     {
-        return '/'.self::URL.self::REPO.'\/compare\/'.self::REF.'\.\.\.'.self::REF
-            .self::QUERY.self::ANCHOR.self::REF_END.'/iu';
+        return '/'.self::URL.self::REPO.'\/compare\/'.self::REF.'\.\.\.'.self::REF.self::QUERY.self::ANCHOR.self::END.'/iu';
     }
 
     protected function getClassName(): string

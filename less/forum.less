@@ -15,34 +15,31 @@
 
   // Names and paths are left to right in any language: `2.x` would read `x.2`.
   > * {
-    direction: ltr;
-    unicode-bidi: isolate;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    unicode-bidi: plaintext;
   }
 
-  .fab.fa-github, .github-repo-name {
+  > i {
     flex: 0 0 auto;
   }
 
   .github-repo-name {
-    white-space: nowrap;
     margin-inline-end: 3px;
   }
 
   .github-repo-link--path {
     flex: 1 1 auto;
-    min-width: 0;
     word-break: break-all;
     font-weight: 400;
   }
 
   code {
-    min-width: 0;
     background-color: var(--code-bg);
     color: var(--code-color);
     padding: 2px 4px;
     border-radius: var(--border-radius);
     font-size: 0.9em;
-    overflow-wrap: anywhere;
   }
 
   .fas {

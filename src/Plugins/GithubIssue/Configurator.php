@@ -24,8 +24,8 @@ class Configurator extends Github
 
     protected function getRegexp(): string
     {
-        return '/\b(?:'.self::URL.self::REPO.'\/issues\/(\d+)\/?'.self::QUERY.'(#issuecomment-\d+)?'.self::ANCHOR.self::END
-            .'|'.self::SHORT_REPO.'#(\d+)(?!\w))/i';
+        return '/(?:'.self::URL.self::REPO.'\/issues\/([0-9]+)\/?'.$this->getTailRegexp('#issuecomment-[0-9]+')
+            .'|'.self::SHORT_REPO.'#([0-9]+)'.self::SHORT_END.')/iu';
     }
 
     protected function getClassName(): string
@@ -44,7 +44,8 @@ class Configurator extends Github
     protected function getTemplateContent(): string
     {
         return $this->getRepoNameTemplate()
-            .$this->getIconTemplate('fas fa-exclamation-circle', 'issue')
+            .'<xsl:choose><xsl:when test="@type = \'pull\'">'.$this->getIconTemplate('fas fa-code-pull-request', 'pull_request').'</xsl:when>'
+            .'<xsl:otherwise>'.$this->getIconTemplate('fas fa-exclamation-circle', 'issue').'</xsl:otherwise></xsl:choose>'
             .'<span class="github-issue-link--number"><xsl:value-of select="@issue"/></span>'
             .$this->getCommentTemplate();
     }

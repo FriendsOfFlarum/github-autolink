@@ -24,9 +24,8 @@ class Configurator extends Github
 
     protected function getRegexp(): string
     {
-        return '/\b(?:'.self::URL.self::REPO.'\/commit\/'.self::SHA.self::QUERY
-            .'(#(?:commitcomment-\d+|r\d+))?(#diff-[\w-]{1,255})?'.self::ANCHOR.self::END
-            .'|'.self::SHORT_REPO.'@'.self::SHA.'(?!\w))/i';
+        return '/(?:'.self::URL.self::REPO.'\/commit\/'.self::SHA.$this->getTailRegexp('#(?:commitcomment-|r)[0-9]+)?(#diff-[0-9A-Za-z_-]{0,254}[0-9A-Za-z-]')
+            .'|'.self::SHORT_REPO.'@'.self::SHA.self::SHORT_END.')/iu';
     }
 
     protected function getClassName(): string

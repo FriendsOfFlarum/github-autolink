@@ -29,8 +29,8 @@ class Configurator extends Github
 
     protected function getRegexp(): string
     {
-        return '/\bhttps?:\/\/gist\.github\.com\/(?:([\w-]{1,39})\/)?([0-9a-f]{20,32}|[0-9]{1,19})(\/[0-9a-f]{40})?\/?'
-            .self::QUERY.self::ANCHOR.self::END.'/i';
+        return '/https?:\/\/gist\.github\.com\/(?:([0-9A-Za-z_-]{1,39})\/)?([0-9a-f]{20,32}|[0-9]{1,19})(\/[0-9a-f]{40})?\/?'
+            .$this->getTailRegexp().'/iu';
     }
 
     protected function getClassName(): string

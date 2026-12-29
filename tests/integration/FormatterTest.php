@@ -290,12 +290,12 @@ EOT;
         $formatter = $this->app()->getContainer()->make('flarum.formatter');
         $xml = $formatter->parse('flarum/framework#1');
 
-        $this->assertStringContainsString('role="img" aria-label="Issue"', $formatter->render($xml));
+        $this->assertStringContainsString('aria-label="Issue"', $formatter->render($xml));
 
         $locales = $this->app()->getContainer()->make(LocaleManager::class);
         $locales->addTranslations('de', __DIR__.'/../fixtures/de.yml');
         $locales->setLocale('de');
 
-        $this->assertStringContainsString('role="img" aria-label="Ticket"', $formatter->render($xml));
+        $this->assertStringContainsString('aria-label="Ticket"', $formatter->render($xml));
     }
 }

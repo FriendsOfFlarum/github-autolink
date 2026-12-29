@@ -52,6 +52,9 @@ class GithubServiceProvider extends AbstractServiceProvider
             'workflow_run' => 'fof-github-autolink.forum.labels.workflow_run',
         ]);
 
+        // Resolved for every post that is rendered.
+        $this->container->singleton(Labels::class);
+
         $this->container->when(ConfigureGithub::class)->needs('$plugins')->give(fn (): array => $this->container->make('fof-github-autolink.plugins'));
         $this->container->when(Labels::class)->needs('$labels')->give(fn (): array => $this->container->make('fof-github-autolink.labels'));
     }

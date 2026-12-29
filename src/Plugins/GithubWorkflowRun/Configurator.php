@@ -21,8 +21,7 @@ class Configurator extends Github
 
     protected function getRegexp(): string
     {
-        return '/\b'.self::URL.self::REPO.'\/actions\/runs\/(\d+)((?:\/(?:job|attempts)\/\d+){1,4})?\/?'
-            .self::QUERY.self::ANCHOR.self::END.'/i';
+        return '/'.self::URL.self::REPO.'\/actions\/runs\/([0-9]+)((?:\/(?:job|attempts)\/[0-9]+){1,4})?\/?'.$this->getTailRegexp().'/iu';
     }
 
     protected function getClassName(): string

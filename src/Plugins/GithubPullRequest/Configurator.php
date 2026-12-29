@@ -21,8 +21,8 @@ class Configurator extends Github
 
     protected function getRegexp(): string
     {
-        return '/\b'.self::URL.self::REPO.'\/pull\/(\d+)(?:\/(?:commits|changes)\/'.self::SHA.'|(\/(?:files|changes|commits|checks)))?\/?'
-            .self::QUERY.'(#(?:pullrequestreview-|issuecomment-|discussion_r|r)\d+)?'.self::ANCHOR.self::END.'/i';
+        return '/'.self::URL.self::REPO.'\/pull\/([0-9]+)(?:\/(?:commits|changes)\/'.self::SHA.'|(\/(?:files|changes|commits|checks)))?\/?'
+            .$this->getTailRegexp('#(?:pullrequestreview-|issuecomment-|discussion_r|r)[0-9]+').'/iu';
     }
 
     protected function getClassName(): string
@@ -43,7 +43,7 @@ class Configurator extends Github
             .'<xsl:if test="string-length(@commit) > 0">'
             .$this->getIconTemplate('fas fa-hashtag', 'commit')
             .'<code class="github-pr-link--commit"><xsl:value-of select="substring(@commit, 1, 7)"/></code></xsl:if>'
-            .'<xsl:if test="string-length(@tab) > 0"><span class="github-pr-link--tab"><xsl:value-of select="@tab"/></span></xsl:if>'
+            .'<xsl:if test="string-length(@tab) > 0"><xsl:text> </xsl:text><span class="github-pr-link--tab"><xsl:value-of select="@tab"/></span></xsl:if>'
             .$this->getCommentTemplate();
     }
 }

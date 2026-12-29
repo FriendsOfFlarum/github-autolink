@@ -21,12 +21,14 @@ class Configurator extends Github
 
     protected function getRegexp(): string
     {
-        $directory = '(?:'.$this->getPathRegexp('?#:', '{0,1000}').')?\/';
-        // Without colons, for links joined by a comma, and apostrophes, for "README.md's".
-        $name = $this->getPathRegexp('?#:\/\'', '{0,255}');
+        $directory = $this->getPathRegexp('?#:');
+        // Without apostrophes, for "README.md's".
+        $name = $this->getPathRegexp('?#:\/\'');
+        // Only the repository and the file are shown, so `..` can't lead from one to another.
+        $visible = '(?![^\x{0000}-\x{0020}?#]{0,2000}\/(?:\.|%2e){1,2}\/|[^\x{0000}-\x{0020}?#]{2000})';
 
-        return '/'.self::URL.self::REPO.'(\/(?:blob|blame)\/'.$directory.'('.$name.'))'
-            .self::QUERY.'(#L([0-9]+)(?:C[0-9]+)?(?:-L?([0-9]+)(?:C[0-9]+)?)?)?'.self::ANCHOR.self::REF_END.'/iu';
+        return '/'.self::URL.self::REPO.'(\/(?:blob|blame)'.$visible.'\/'.$directory.'\/('.$name.'))'
+            .self::QUERY.'(#L([0-9]+)(?:C[0-9]+)?(?:-L?([0-9]+)(?:C[0-9]+)?)?)?'.self::ANCHOR.self::END.'/iu';
     }
 
     protected function getClassName(): string
