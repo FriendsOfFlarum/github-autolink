@@ -9,10 +9,11 @@
  * file that was distributed with this source code.
  */
 
-namespace FoF\GitHubAutolink\tests\integration;
+namespace FoF\GitHubAutolink\Tests\integration;
 
 use Carbon\Carbon;
 use Flarum\Discussion\Discussion;
+use Flarum\Locale\LocaleManager;
 use Flarum\Post\Post;
 use Flarum\Testing\integration\RetrievesAuthorizedUsers;
 use Flarum\Testing\integration\TestCase;
@@ -281,5 +282,20 @@ EOT;
         $this->assertOpensInNewTab($post['attributes']['contentHtml']);
         $this->assertStringContainsString('github-repo-link', $post['attributes']['contentHtml']);
         $this->assertStringContainsString('href="'.$url.'"', $post['attributes']['contentHtml']);
+    }
+
+    #[Test]
+    public function icons_are_labelled_in_the_language_of_the_reader(): void
+    {
+        $formatter = $this->app()->getContainer()->make('flarum.formatter');
+        $xml = $formatter->parse('flarum/framework#1');
+
+        $this->assertStringContainsString('role="img" aria-label="Issue"', $formatter->render($xml));
+
+        $locales = $this->app()->getContainer()->make(LocaleManager::class);
+        $locales->addTranslations('de', __DIR__.'/../fixtures/de.yml');
+        $locales->setLocale('de');
+
+        $this->assertStringContainsString('role="img" aria-label="Ticket"', $formatter->render($xml));
     }
 }

@@ -12,18 +12,14 @@
 namespace FoF\GitHubAutolink;
 
 use Flarum\Extend;
-use s9e\TextFormatter\Configurator;
 
 return [
     (new Extend\Frontend('forum'))
         ->css(__DIR__.'/less/forum.less'),
+
+    new Extend\Locales(__DIR__.'/locale'),
+
     (new Extend\Formatter())
-        ->configure(function (Configurator $configurator) {
-            $configurator->plugins->set('GithubPullRequestAutolink', Plugins\GithubPullRequest\Configurator::class);
-            $configurator->plugins->set('GithubIssueAutolink', Plugins\GithubIssue\Configurator::class);
-            $configurator->plugins->set('GithubCommitAutolink', Plugins\GithubCommit\Configurator::class);
-            $configurator->plugins->set('GithubRepositoryAutolink', Plugins\GithubRepository\Configurator::class);
-            $configurator->plugins->set('GithubCompareAutolink', Plugins\GithubCompare\Configurator::class);
-            $configurator->plugins->set('GithubReleaseAutolink', Plugins\GithubRelease\Configurator::class);
-        }),
+        ->configure(ConfigureGithub::class)
+        ->render(Plugins\Labels::class),
 ];

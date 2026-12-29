@@ -2,6 +2,8 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 0 4px;
+  max-width: 100%;
   border: 1px solid var(--control-bg);
   border-radius: var(--border-radius);
   padding: 0 4px;
@@ -11,52 +13,42 @@
   font-size: 0.9em;
   margin: -2px 2px;
 
-  i.fab.fa-github, .github-repo-name {
-      flex: 0 0 auto;
+  .fab.fa-github, .github-repo-name {
+    flex: 0 0 auto;
   }
 
   .github-repo-name {
-      white-space: nowrap;
-      margin: 0 4px;
+    white-space: nowrap;
+    margin-inline-end: 3px;
   }
 
-  // Only allow the path to break if necessary.
-  // If/when it wraps, it'll start a new line and take up the full width.
+  // Takes up the full width of a new line when it has to wrap.
   .github-repo-link--path {
-      flex: 1 1 auto;
-      min-width: 0;
-      word-break: break-all;
-      font-weight: 400;
+    flex: 1 1 auto;
+    min-width: 0;
+    word-break: break-all;
+    font-weight: 400;
   }
 
-  // Used in commit, issue, pr, and compare links
   code {
+    min-width: 0;
     background-color: var(--code-bg);
     color: var(--code-color);
-    padding: 2px 4px; // Add a little padding for visual balance
+    padding: 2px 4px;
     border-radius: var(--border-radius);
     font-size: 0.9em;
+    overflow-wrap: anywhere;
   }
 
-  // Add general styling for FontAwesome icons used in the links
-  i.fas {
-      margin: 0 3px; // Spacing around the icons
-      font-size: 0.85em; // Slightly reduce the size for better visual alignment
-  }
-
-  i.fas.fa-code-branch,
-  i.fas.fa-exclamation-circle,
-  i.fas.fa-comment,
-  i.fas.fa-hashtag {
-      margin-right: 2px; // Adjust spacing between the repo name and the icons
+  .fas {
+    font-size: 0.85em;
   }
 
   &:hover {
-      background-color: color-mix(in srgb, var(--control-bg), black 5%);
+    background-color: color-mix(in srgb, var(--control-bg), black 5%);
   }
 
   &:active {
-      background-color: color-mix(in srgb, var(--control-bg), black 10%);
+    background-color: color-mix(in srgb, var(--control-bg), black 10%);
   }
-
 }

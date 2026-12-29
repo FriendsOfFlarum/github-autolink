@@ -12,47 +12,34 @@
 namespace FoF\GitHubAutolink\Plugins\GithubIssue;
 
 use FoF\GitHubAutolink\Plugins\Github;
-use s9e\TextFormatter\Configurator\Items\Tag;
 
 class Configurator extends Github
 {
-    protected string $regexp = '/(?:^|\b)(?:https?\:\/\/github\.com\/([\w-]+\/[\w-]+)\/(issues)\/(\d+)(#issuecomment-\d+)?|([\w-]+\/[\w-]+)#(\d+))/si';
     protected ?string $tagName = 'GITHUBISSUE';
+
+    protected string $regexp = '/\b(?:'.self::URL.self::REPO.'\/issues\/(\d+)\/?'.self::QUERY.'(#issuecomment-\d+)?'.self::ANCHOR.self::END
+        .'|'.self::SHORT_REPO.'#(\d+)(?!\w))/si';
+
+    protected array $captures = ['repo', 'issue', 'query', 'comment', 'anchor', 'repo', 'issue'];
+
+    /** The short form has no scheme. */
+    protected $quickMatch = '/';
 
     protected function getClassName(): string
     {
         return 'github-issue-link';
     }
 
-    protected function getSpecificAttributes(Tag $tag): void
-    {
-        $tag->attributes->add('type');
-        $tag->attributes->add('issue');
-        $tag->attributes->add('comment');
-    }
-
     protected function getTemplateHref(): string
     {
-        return 'https://github.com/<xsl:value-of select="@repo"/>/<xsl:value-of select="@type"/>/<xsl:value-of select="@issue"/><xsl:value-of select="@comment"/>';
+        return 'https://github.com/{@repo}/issues/{@issue}{@query}{@comment}{@anchor}';
     }
 
     protected function getTemplateContent(): string
     {
-        return <<<XML
-{$this->getRepoNameTemplate()}
-<i class="fas fa-exclamation-circle" aria-hidden="true" />
-<span class="github-issue-link--number">
-    <xsl:value-of select="@issue"/>
-</span>
-
-<xsl:if test="string(@comment) and @comment != ''">
-    <i class="fas fa-comment" aria-hidden="true" />
-</xsl:if>
-XML;
-    }
-
-    public function getJSParser()
-    {
-        return \file_get_contents(realpath(__DIR__.'/Parser.js'));
+        return $this->getRepoNameTemplate()
+            .$this->getIconTemplate('fas fa-exclamation-circle', 'issue')
+            .'<span class="github-issue-link--number"><xsl:value-of select="@issue"/></span>'
+            .$this->getCommentTemplate();
     }
 }

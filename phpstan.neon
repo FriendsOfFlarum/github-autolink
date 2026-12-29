@@ -6,6 +6,3 @@ parameters:
   paths:
     - extend.php
     - src
-  excludePaths:
-    - *.blade.php
-  databaseMigrationsPath: ['migrations']
